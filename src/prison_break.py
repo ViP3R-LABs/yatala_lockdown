@@ -12,11 +12,6 @@ Violators will be prosecuted to the fullest extent of the law.
 This software contains anti-tampering mechanisms and digital watermarks.
 Any attempt to circumvent these protections is illegal and will be detected.
 
-Author: NovaSysErr-X
-Version: 0.5.0 beta
-Protected by: COPYRIGHT_PROTECTION.md and SECURITY_POLICY.md
-"""
-
 PRISON BREAK: The Ultimate Inmate Simulation
 A sophisticated CLI-based prison survival RPG game
 
@@ -27,6 +22,7 @@ Python: 3.9+
 
 This is a complete, production-grade game with zero external dependencies.
 Simply run: python3 prison_break.py
+"""
 
 import curses
 import json
