@@ -12,11 +12,6 @@ Violators will be prosecuted to the fullest extent of the law.
 This software contains anti-tampering mechanisms and digital watermarks.
 Any attempt to circumvent these protections is illegal and will be detected.
 
-Author: NovaSysErr-X
-Version: 0.5.0 beta
-Protected by: COPYRIGHT_PROTECTION.md and SECURITY_POLICY.md
-"""
-
 YATALA LOCKDOWN: Adelaide Northern Suburbs Prison Simulation
 An authentic Australian prison survival game set in Adelaide's northern suburbs
 
@@ -28,6 +23,7 @@ Python: 3.9+
 Inspired by Adelaide's northern suburbs culture and South Australian prison system.
 This is a complete, production-grade game with zero external dependencies.
 Simply run: python3 yatala_lockdown.py
+"""
 
 import curses
 import json
@@ -293,7 +289,7 @@ class ManufacturingProcess:
     output_item: str  # item_id
     output_quantity: int = 1
     difficulty: int = 1  # 1-10
-    location_id: str  # where it can be done
+    location_id: str = ""  # where it can be done
     faction_required: Optional[Faction] = None  # faction needed to access
     success_chance: float = 1.0  # 0.0-1.0
     risk_level: int = 1  # 1-10 (chance of getting caught)
