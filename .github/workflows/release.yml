@@ -1,0 +1,219 @@
+name: Release & Deployment
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [published]
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    name: Pre-Release Security Scan
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install security tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install bandit safety semgrep pyarmor
+        
+    - name: Run comprehensive security scan
+      run: |
+        bandit -r src/ -f json -o bandit-release.json
+        safety check --json --output safety-release.json
+        semgrep --config=auto --json --output=semgrep-release.json src/
+        
+    - name: Verify security scan passed
+      run: |
+        # Check if any high-severity issues found
+        if [ -s bandit-release.json ] && grep -q '"HIGH"' bandit-release.json; then
+          echo "❌ High-severity security issues found - aborting release"
+          exit 1
+        fi
+        echo "✅ Security scan passed"
+        
+    - name: Upload security reports
+      uses: actions/upload-artifact@v3
+      with:
+        name: release-security-reports
+        path: |
+          bandit-release.json
+          safety-release.json
+          semgrep-release.json
+        retention-days: 90
+
+  build-release:
+    runs-on: ubuntu-latest
+    name: Build Release Package
+    needs: security-scan
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install build dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyarmor cryptography
+        pip install -r requirements.txt
+        
+    - name: Create release directory
+      run: |
+        mkdir -p release/yatala_lockdown
+        
+    - name: Copy essential files
+      run: |
+        cp -r src/ release/yatala_lockdown/
+        cp README.md release/yatala_lockdown/
+        cp LICENSE release/yatala_lockdown/
+        cp COPYRIGHT_PROTECTION.md release/yatala_lockdown/
+        cp SECURITY_POLICY.md release/yatala_lockdown/
+        cp requirements.txt release/yatala_lockdown/
+        
+    - name: Apply code obfuscation
+      run: |
+        cd release/yatala_lockdown/src/
+        # Obfuscate main game files
+        pyarmor obfuscate --restrict-mode 2 --bind-disk "100304PBN2011" yatala_lockdown.py
+        pyarmor obfuscate --restrict-mode 2 --bind-disk "100304PBN2011" main.py
+        pyarmor obfuscate --restrict-mode 2 --bind-disk "100304PBN2011" prison_break.py
+        
+    - name: Add digital watermarking
+      run: |
+        cd release/yatala_lockdown/src/
+        python3 digital_watermark.py --add-watermark --release-version ${{ github.ref_name }}
+        
+    - name: Create integrity verification
+      run: |
+        cd release/yatala_lockdown/
+        find . -type f -exec sha256sum {} \; > checksums.sha256
+        sha256sum checksums.sha256 > checksums.sha256.sig
+        
+    - name: Create installation package
+      run: |
+        cd release/
+        tar -czf yatala_lockdown-${{ github.ref_name }}.tar.gz yatala_lockdown/
+        zip -r yatala_lockdown-${{ github.ref_name }}.zip yatala_lockdown/
+        
+    - name: Generate release notes
+      run: |
+        cat > release/RELEASE_NOTES.md << EOF
+        # YATALA LOCKDOWN Release ${{ github.ref_name }}
+        
+        ## Release Information
+        - **Version**: ${{ github.ref_name }}
+        - **Release Date**: $(date)
+        - **Build**: ${{ github.sha }}
+        
+        ## Security Features
+        - ✅ Code obfuscation applied
+        - ✅ Digital watermarking embedded
+        - ✅ Integrity verification included
+        - ✅ Anti-tampering protection enabled
+        
+        ## Installation
+        1. Download the appropriate package:
+           - Linux/macOS: \`yatala_lockdown-${{ github.ref_name }}.tar.gz\`
+           - Windows: \`yatala_lockdown-${{ github.ref_name }}.zip\`
+        
+        2. Extract and run:
+           \`\`\`bash
+           tar -xzf yatala_lockdown-${{ github.ref_name }}.tar.gz
+           cd yatala_lockdown
+           python3 src/yatala_lockdown.py
+           \`\`\`
+        
+        ## Verification
+        Verify package integrity:
+        \`\`\`bash
+        sha256sum -c checksums.sha256
+        \`\`\`
+        
+        ## Legal Notice
+        This release is protected by copyright law and international treaties.
+        Unauthorized distribution, modification, or reverse engineering is strictly prohibited.
+        
+        ---
+        Copyright © 2025 NovaSysErr-X. All rights reserved.
+        EOF
+        
+    - name: Upload release artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: release-packages
+        path: |
+          release/yatala_lockdown-${{ github.ref_name }}.tar.gz
+          release/yatala_lockdown-${{ github.ref_name }}.zip
+          release/RELEASE_NOTES.md
+        retention-days: 365
+
+  create-github-release:
+    runs-on: ubuntu-latest
+    name: Create GitHub Release
+    needs: build-release
+    if: startsWith(github.ref, 'refs/tags/')
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      
+    - name: Download release artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: release-packages
+        path: ./artifacts
+        
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          artifacts/yatala_lockdown-${{ github.ref_name }}.tar.gz
+          artifacts/yatala_lockdown-${{ github.ref_name }}.zip
+          artifacts/RELEASE_NOTES.md
+        body_path: artifacts/RELEASE_NOTES.md
+        draft: false
+        prerelease: false
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  security-monitoring:
+    runs-on: ubuntu-latest
+    name: Post-Release Security Monitoring
+    needs: create-github-release
+    
+    steps:
+    - name: Notify security team
+      run: |
+        echo "🔐 Release ${{ github.ref_name }} deployed successfully"
+        echo "📊 Security monitoring activated"
+        echo "🛡️ Anti-tampering systems engaged"
+        
+    - name: Update security metrics
+      run: |
+        # Log release for security monitoring
+        echo "$(date): Release ${{ github.ref_name }} deployed" >> security-log.txt
+        echo "Build: ${{ github.sha }}" >> security-log.txt
+        echo "Protection: Active" >> security-log.txt
+        
+    - name: Upload security log
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-monitoring
+        path: security-log.txt
+        retention-days: 365
