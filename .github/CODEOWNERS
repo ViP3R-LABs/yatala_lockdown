@@ -1,0 +1,36 @@
+# CODEOWNERS file for YATALA LOCKDOWN
+# Copyright (c) 2025 NovaSysErr-X
+
+# Default owner for all files
+* @NovaSysErr-X
+
+# Security and protection files
+SECURITY_POLICY.md @NovaSysErr-X
+COPYRIGHT_PROTECTION.md @NovaSysErr-X
+.github/workflows/security.yml @NovaSysErr-X
+.github/scripts/ @NovaSysErr-X
+
+# Core game files
+src/ @NovaSysErr-X
+src/yatala_lockdown.py @NovaSysErr-X
+src/main.py @NovaSysErr-X
+src/prison_break.py @NovaSysErr-X
+src/digital_watermark.py @NovaSysErr-X
+
+# Configuration and workflows
+.github/ @NovaSysErr-X
+.github/workflows/ @NovaSysErr-X
+
+# Documentation
+docs/ @NovaSysErr-X
+README.md @NovaSysErr-X
+CONTRIBUTING.md @NovaSysErr-X
+
+# License and legal
+LICENSE @NovaSysErr-X
+COPYRIGHT_PROTECTION.md @NovaSysErr-X
+SECURITY_POLICY.md @NovaSysErr-X
+
+# Build and release
+requirements.txt @NovaSysErr-X
+install.sh @NovaSysErr-X

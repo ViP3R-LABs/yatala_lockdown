@@ -1,0 +1,54 @@
+# YATALA LOCKDOWN - Requirements File
+# Copyright (c) 2025 NovaSysErr-X
+# All rights reserved.
+
+# Core dependencies
+colorama>=0.4.4
+click>=8.0.0
+rich>=12.0.0
+textual>=0.1.18
+
+# Security and protection
+cryptography>=3.4.8
+hashlib>=20081119
+secrets>=1.0.0
+
+# System utilities
+psutil>=5.8.0
+platform>=1.0.8
+os>=0.1.4
+sys>=0.0.3
+
+# Data handling
+json>=2.0.9
+pickle>=4.0
+base64>=1.0.0
+uuid>=1.30
+
+# Time and random
+datetime>=4.3
+random>=1.0.1
+time>=1.5.2
+
+# File operations
+pathlib>=1.0.1
+shutil>=1.0.4
+tempfile>=3.3.0
+
+# Network (for license validation)
+urllib3>=1.26.0
+requests>=2.25.1
+socket>=1.0.0
+
+# Development dependencies (optional)
+# Uncomment for development
+# pytest>=6.0.0
+# black>=21.0.0
+# flake8>=3.9.0
+# bandit>=1.7.0
+# safety>=1.10.0
+# semgrep>=0.61.0
+
+# Security scanning (development only)
+# pyarmor>=6.7.0
+# obfuscate>=1.0.0

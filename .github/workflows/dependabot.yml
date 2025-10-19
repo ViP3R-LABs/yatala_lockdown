@@ -1,0 +1,87 @@
+name: Dependabot Security Updates
+
+on:
+  schedule:
+    # Run daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  security-update:
+    runs-on: ubuntu-latest
+    name: Check for Security Updates
+    
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        
+    - name: Setup Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Run Safety check
+      run: |
+        python -m pip install --upgrade pip
+        pip install safety
+        safety check --json --output safety-report.json || true
+        
+    - name: Check for vulnerabilities
+      run: |
+        if [ -s safety-report.json ]; then
+          echo "⚠️ Security vulnerabilities found in dependencies"
+          cat safety-report.json
+        else
+          echo "✅ No security vulnerabilities found"
+        fi
+        
+    - name: Create security issue if vulnerabilities found
+      if: failure()
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          try {
+            const safetyReport = JSON.parse(fs.readFileSync('safety-report.json', 'utf8'));
+            const body = `## 🔒 Security Vulnerabilities Detected
+            
+            The following security vulnerabilities were found in dependencies:
+            
+            \`\`\`json
+            ${JSON.stringify(safetyReport, null, 2)}
+            \`\`\`
+            
+            ### Recommended Actions
+            1. Review and update vulnerable dependencies
+            2. Test updates thoroughly before deployment
+            3. Ensure compatibility with existing protection mechanisms
+            4. Update requirements.txt with secure versions
+            
+            ### Security Policy
+            Please refer to [SECURITY_POLICY.md](SECURITY_POLICY.md) for security guidelines.
+            
+            ---
+            **Automated Security Alert** | Generated on: ${new Date().toISOString()}
+            `;
+            
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🔒 Security Vulnerabilities in Dependencies',
+              body: body,
+              labels: ['security', 'dependencies', 'automated'],
+              assignees: ['NovaSysErr-X']
+            });
+          } catch (error) {
+            console.log('No vulnerabilities found or error reading report');
+          }
+        
+    - name: Upload security report
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: dependency-security-report
+        path: safety-report.json
+        retention-days: 30
