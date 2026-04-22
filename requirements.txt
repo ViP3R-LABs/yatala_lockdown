@@ -36,7 +36,7 @@ shutil>=1.0.4
 tempfile>=3.3.0
 
 # Network (for license validation)
-urllib3>=1.26.0
+urllib3>=1.26.20
 requests>=2.25.1
 socket>=1.0.0
 
